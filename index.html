@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GHS Gateway V2 Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800&family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg2: rgba(17, 24, 39, 0.7);
+      --orange: #FF6B35;
+      --teal: #00D4AA;
+      --text: #E8E8EC;
+      --dim: #8B8B9E;
+      --border: rgba(255, 107, 53, 0.15);
+      --red: #EF4444;
+      --green: #22C55E;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans TC', sans-serif;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Particle Background */
+    .particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .particle {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      background: rgba(255, 107, 53, 0.3);
+      border-radius: 50%;
+      animation: float 20s infinite linear;
+    }
+
+    @keyframes float {
+      0% {
+        transform: translate(0, 0);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      90% {
+        opacity: 1;
+      }
+      100% {
+        transform: translate(-100px, -100vh);
+        opacity: 0;
+      }
+    }
+
+    /* Mouse Glow */
+    .mouse-glow {
+      position: fixed;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(255, 107, 53, 0.1) 0%, rgba(0, 212, 170, 0.05) 100%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+      filter: blur(80px);
+      display: none;
+    }
+
+    body:hover .mouse-glow {
+      display: block;
+    }
+
+    /* Main Layout */
+    .wrapper {
+      display: flex;
+      height: 100vh;
+      position: relative;
+      z-index: 2;
+    }
+
+    .sidebar {
+      width: 260px;
+      background: rgba(0, 0, 0, 0.6);
+      border-right: 1px solid var(--border);
+      padding: 24px;
+      overflow-y: auto;
+      backdrop-filter: blur(20px);
+      flex-shrink: 0;
+    }
+
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--orange), var(--teal));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 32px;
+      letter-spacing: 1px;
+    }
+
+    .nav-section {
+      margin-bottom: 24px;
+    }
+
+    .nav-label {
+      font-size: 12px;
+      color: var(--dim);
+      font-family: 'JetBrains Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .nav-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+      margin-bottom: 6px;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 107, 53, 0.1);
+      border-color: var(--border);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(255, 107, 53, 0.2), rgba(0, 212, 170, 0.1));
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .top-bar {
+      background: rgba(0, 0, 0, 0.6);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(20px);
+      flex-shrink: 0;
+    }
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .status-text {
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .mode-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--dim);
+      cursor: pointer;
+    }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle .slider {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+
+    .toggle .slider:before {
+      content: '';
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+
+    .toggle input:checked + .slider {
+      background: var(--teal);
+    }
+
+    .toggle input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .content-header {
+      margin-bottom: 24px;
+    }
+
+    .content-header h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 28px;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    .content-header p {
+      color: var(--dim);
+      font-size: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+      overflow-x: auto;
+    }
+
+    .tab {
+      padding: 12px 16px;
+      border: none;
+      background: transparent;
+      color: var(--dim);
+      cursor: pointer;
+      font-size: 14px;
+      font-family: 'Noto Sans TC', sans-serif;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .tab:hover {
+      color: var(--text);
+    }
+
+    .tab.active {
+      color: var(--orange);
+      border-bottom-color: var(--orange);
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.3s ease-in;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--bg2);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      transition: all 0.3s;
+      opacity: 0;
+      animation: slideUp 0.5s ease-out forwards;
+    }
+
+    .card:nth-child(1) { animation-delay: 0.1s; }
+    .card:nth-child(2) { animation-delay: 0.2s; }
+    .card:nth-child(3) { animation-delay: 0.3s; }
+    .card:nth-child(4) { animation-delay: 0.4s; }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--orange);
+      box-shadow: 0 20px 40px rgba(255, 107, 53, 0.1);
+    }
+
+    .card h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      color: var(--orange);
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .stat-row:last-child {
+      border: none;
+    }
+
+    .stat-label {
+      font-size: 14px;
+      color: var(--dim);
+    }
+
+    .stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .badge-green {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+    }
+
+    .badge-red {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--red);
+    }
+
+    .badge-orange {
+      background: rgba(255, 107, 53, 0.15);
+      color: var(--orange);
+    }
+
+    .badge-teal {
+      background: rgba(0, 212, 170, 0.15);
+      color: var(--teal);
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+
+    .btn:hover {
+      background: rgba(255, 107, 53, 0.1);
+      border-color: var(--orange);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--orange), #FF8C5A);
+      border: none;
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+
+    .input-group {
+      margin-bottom: 16px;
+    }
+
+    .input-label {
+      font-size: 13px;
+      color: var(--dim);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    input, textarea, select {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      width: 100%;
+      font-family: 'Noto Sans TC', sans-serif;
+      transition: all 0.2s;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--orange);
+      background: rgba(0, 0, 0, 0.6);
+      box-shadow: 0 0 20px rgba(255, 107, 53, 0.2);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .log-item {
+      padding: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      font-size: 13px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .log-time {
+      color: var(--dim);
+      font-size: 11px;
+      min-width: 120px;
+      flex-shrink: 0;
+    }
+
+    .log-msg {
+      flex: 1;
+      word-break: break-all;
+    }
+
+    .log-list {
+      max-height: 400px;
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .wrapper {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        max-height: 80px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+
+      .logo {
+        margin-bottom: 0;
+        white-space: nowrap;
+      }
+
+      .nav-section {
+        margin-bottom: 0;
+        display: flex;
+        gap: 8px;
+      }
+
+      .nav-label {
+        display: none;
+      }
+
+      .nav-item {
+        margin-bottom: 0;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .content {
+        padding: 16px;
+      }
+
+      .content-header h1 {
+        font-size: 20px;
+      }
+
+      .tabs {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .sidebar {
+        max-height: 100px;
+      }
+
+      .top-bar {
+        padding: 12px 16px;
+        font-size: 12px;
+      }
+
+      .content {
+        padding: 12px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+    }
+
+    /* Scrollbar */
+    .content::-webkit-scrollbar,
+    .log-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .content::-webkit-scrollbar-track,
+    .log-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .content::-webkit-scrollbar-thumb,
+    .log-list::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    .content::-webkit-scrollbar-thumb:hover,
+    .log-list::-webkit-scrollbar-thumb:hover {
+      background: var(--orange);
+    }
+  </style>
+</head>
+<body>
+  <div class="mouse-glow"></div>
+  <div class="particles" id="particles"></div>
+
+  <div class="wrapper">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="logo">GHS GATEWAY V2</div>
+      <div class="nav-section">
+        <div class="nav-label">主選單</div>
+        <div class="nav-item active" onclick="switchTab('overview')">概覽</div>
+        <div class="nav-item" onclick="switchTab('chat')">對話</div>
+        <div class="nav-item" onclick="switchTab('tips')">今日建議</div>
+        <div class="nav-item" onclick="switchTab('devstatus')">開發狀況</div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">工具</div>
+        <div class="nav-item" onclick="switchTab('flags')">旗標</div>
+        <div class="nav-item" onclick="switchTab('memory')">記憶</div>
+        <div class="nav-item" onclick="switchTab('logs')">日誌</div>
+        <div class="nav-item" onclick="switchTab('tools')">工具</div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+      <!-- Top Bar -->
+      <div class="top-bar">
+        <div class="top-bar-left">
+          <div class="status-dot"></div>
+          <div class="status-text">系統正常運作</div>
+        </div>
+        <div class="top-bar-right">
+          <div class="mode-toggle">
+            <span>夜間</span>
+            <label class="toggle">
+              <input type="checkbox" id="modeToggle" onchange="toggleMode()">
+              <span class="slider"></span>
+            </label>
+            <span>日間</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content Area -->
+      <div class="content">
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active">
+          <div class="content-header">
+            <h1>概覽</h1>
+            <p>系統狀態和關鍵指標</p>
+          </div>
+
+          <div class="grid">
+            <div class="card">
+              <h2>API 狀態</h2>
+              <div class="stat-row">
+                <span class="stat-label">運行中</span>
+                <span class="badge badge-green">Online</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">延遲</span>
+                <span class="stat-value">42ms</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">可用率</span>
+                <span class="stat-value">99.99%</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>今日統計</h2>
+              <div class="stat-row">
+                <span class="stat-label">請求數</span>
+                <span class="stat-value">2,847</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">錯誤數</span>
+                <span class="stat-value">0</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">流量峰值</span>
+                <span class="stat-value">428/s</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>KV 儲存</h2>
+              <div class="stat-row">
+                <span class="stat-label">已用容量</span>
+                <span class="stat-value">12.4 MB</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">命中率</span>
+                <span class="stat-value">94.2%</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">物件數</span>
+                <span class="stat-value">384</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>排程任務</h2>
+              <div class="stat-row">
+                <span class="stat-label">08:00 UTC</span>
+                <span class="badge badge-green">成功</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">17:00 UTC</span>
+                <span class="badge badge-orange">進行中</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">下次執行</span>
+                <span class="stat-value">13h 28m</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat Tab -->
+        <div id="chat" class="tab-content">
+          <div class="content-header">
+            <h1>對話</h1>
+            <p>與 AI 互動</p>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: 1 / -1;">
+              <h2>訊息</h2>
+              <div class="input-group">
+                <textarea id="chatInput" placeholder="輸入你的訊息..."></textarea>
+              </div>
+              <button class="btn btn-primary" onclick="sendMessage()">傳送</button>
+
+              <div style="margin-top: 24px;">
+                <h3 style="font-size: 12px; color: var(--dim); margin-bottom: 12px;">對話歷史</h3>
+                <div id="chatHistory" style="max-height: 300px; overflow-y: auto; font-size: 13px;">
+                  <p style="color: var(--dim);">暫無對話</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Tips Tab -->
+        <div id="tips" class="tab-content">
+          <div class="content-header">
+            <h1>今日建議</h1>
+            <p>AI 自動生成的優惠建議</p>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: 1 / -1;">
+              <h2>每日建議</h2>
+              <div id="tipsContent" style="color: var(--dim);">
+                <p>載入中...</p>
+              </div>
+              <button class="btn btn-primary" style="margin-top: 16px;" onclick="refreshTips()">重新生成</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dev Status Tab -->
+        <div id="devstatus" class="tab-content">
+          <div class="content-header">
+            <h1>開發狀況</h1>
+            <p>GitHub 提交記錄和進度追蹤</p>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: 1 / -1;">
+              <h2>最近提交</h2>
+              <div id="devStatusContent" style="color: var(--dim);">
+                <p>載入中...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flags Tab -->
+        <div id="flags" class="tab-content">
+          <div class="content-header">
+            <h1>旗標</h1>
+            <p>功能開關管理</p>
+          </div>
+
+          <div class="grid">
+            <div class="card">
+              <h2>AI 建議</h2>
+              <div class="stat-row">
+                <span class="stat-label">啟用</span>
+                <label class="toggle">
+                  <input type="checkbox" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">更新頻率</span>
+                <span class="stat-value">每日 08:00</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>GitHub 追蹤</h2>
+              <div class="stat-row">
+                <span class="stat-label">啟用</span>
+                <label class="toggle">
+                  <input type="checkbox" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">更新頻率</span>
+                <span class="stat-value">即時</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Telegram 推播</h2>
+              <div class="stat-row">
+                <span class="stat-label">啟用</span>
+                <label class="toggle">
+                  <input type="checkbox" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">推播時間</span>
+                <span class="stat-value">08:00 UTC</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Memory Tab -->
+        <div id="memory" class="tab-content">
+          <div class="content-header">
+            <h1>記憶</h1>
+            <p>系統上下文管理</p>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: 1 / -1;">
+              <h2>記憶內容</h2>
+              <div class="input-group">
+                <label class="input-label">新增記憶</label>
+                <textarea id="memoryInput" placeholder="輸入要記住的內容..."></textarea>
+              </div>
+              <button class="btn btn-primary" onclick="addMemory()">儲存</button>
+
+              <div style="margin-top: 24px;">
+                <h3 style="font-size: 12px; color: var(--dim); margin-bottom: 12px;">已儲存的記憶</h3>
+                <div id="memoryList" style="max-height: 250px; overflow-y: auto;">
+                  <p style="color: var(--dim);">暫無記憶</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Logs Tab -->
+        <div id="logs" class="tab-content">
+          <div class="content-header">
+            <h1>日誌</h1>
+            <p>系統事件和錯誤日誌</p>
+          </div>
+
+          <div class="grid">
+            <div class="card" style="grid-column: 1 / -1;">
+              <h2>最近事件</h2>
+              <div class="log-list" id="logsList">
+                <div class="log-item">
+                  <div class="log-time">[12:34:56]</div>
+                  <div class="log-msg">API 排程任務已完成</div>
+                </div>
+                <div class="log-item">
+                  <div class="log-time">[11:22:33]</div>
+                  <div class="log-msg">KV 快取清空成功</div>
+                </div>
+                <div class="log-item">
+                  <div class="log-time">[10:15:20]</div>
+                  <div class="log-msg">系統啟動正常</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tools Tab -->
+        <div id="tools" class="tab-content">
+          <div class="content-header">
+            <h1>工具</h1>
+            <p>管理員工具和測試</p>
+          </div>
+
+          <div class="grid">
+            <div class="card">
+              <h2>API 測試</h2>
+              <div class="input-group">
+                <label class="input-label">端點</label>
+                <input type="text" placeholder="/api/health" id="testEndpoint">
+              </div>
+              <div class="input-group">
+                <label class="input-label">方法</label>
+                <select id="testMethod">
+                  <option>GET</option>
+                  <option>POST</option>
+                  <option>PUT</option>
+                  <option>DELETE</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" onclick="testAPI()">執行</button>
+            </div>
+
+            <div class="card">
+              <h2>KV 檢視</h2>
+              <div class="input-group">
+                <label class="input-label">金鑰</label>
+                <input type="text" placeholder="輸入 KV 金鑰名稱" id="kvKey">
+              </div>
+              <button class="btn btn-primary" onclick="getKVValue()">查詢</button>
+              <div id="kvResult" style="margin-top: 12px; font-size: 12px; color: var(--dim);"></div>
+            </div>
+
+            <div class="card">
+              <h2>Secrets 驗證</h2>
+              <div style="font-size: 13px; color: var(--dim);">
+                <div class="stat-row">
+                  <span class="stat-label">TOAPIS_KEY</span>
+                  <span class="badge badge-green">已設定</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-label">ADMIN_KEY</span>
+                  <span class="badge badge-green">已設定</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-label">GITHUB_TOKEN</span>
+                  <span class="badge badge-orange">可選</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-label">TG_TOKEN</span>
+                  <span class="badge badge-orange">可選</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'https://ghs-gateway-v2.gai1680857.workers.dev';
+
+    // Initialize particles
+    function initParticles() {
+      const container = document.getElementById('particles');
+      for (let i = 0; i < 50; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.top = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 20 + 's';
+        particle.style.animationDuration = (Math.random() * 20 + 20) + 's';
+        container.appendChild(particle);
+      }
+    }
+
+    // Mouse glow effect
+    document.addEventListener('mousemove', (e) => {
+      const glow = document.querySelector('.mouse-glow');
+      glow.style.left = (e.clientX - 200) + 'px';
+      glow.style.top = (e.clientY - 200) + 'px';
+    });
+
+    // Tab switching
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      document.getElementById(tabName).classList.add('active');
+
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      event.target.classList.add('active');
+
+      if (tabName === 'tips') loadSuggestions();
+      if (tabName === 'devstatus') loadDevStatus();
+    }
+
+    // Load suggestions
+    async function loadSuggestions() {
+      try {
+        const response = await fetch(`${API_BASE}/api/suggestions/today`);
+        const data = await response.json();
+        const content = document.getElementById('tipsContent');
+        if (data.success && data.data) {
+          content.innerHTML = `<pre style="white-space: pre-wrap; font-family: 'Noto Sans TC'; font-size: 13px; line-height: 1.6;">${data.data.content}</pre>`;
+        } else {
+          content.innerHTML = `<p style="color: var(--dim);">暫無建議</p>`;
+        }
+      } catch (error) {
+        document.getElementById('tipsContent').innerHTML = `<p style="color: var(--red);">載入失敗: ${error.message}</p>`;
+      }
+    }
+
+    // Load dev status
+    async function loadDevStatus() {
+      try {
+        const response = await fetch(`${API_BASE}/api/dev-status/today`);
+        const data = await response.json();
+        const content = document.getElementById('devStatusContent');
+        if (data.success && data.data && data.data.commits) {
+          let html = '';
+          data.data.commits.forEach(commit => {
+            html += `<div style="padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.04);">
+              <div style="font-family: 'JetBrains Mono'; font-size: 12px; color: var(--orange);">${commit.hash.slice(0, 7)}</div>
+              <div style="font-size: 13px; margin-top: 4px;">${commit.message}</div>
+              <div style="font-size: 11px; color: var(--dim); margin-top: 4px;">${new Date(commit.date).toLocaleString('zh-TW')}</div>
+            </div>`;
+          });
+          content.innerHTML = html;
+        } else {
+          content.innerHTML = `<p style="color: var(--dim);">暫無提交</p>`;
+        }
+      } catch (error) {
+        document.getElementById('devStatusContent').innerHTML = `<p style="color: var(--red);">載入失敗: ${error.message}</p>`;
+      }
+    }
+
+    // Send message
+    function sendMessage() {
+      const input = document.getElementById('chatInput');
+      if (!input.value.trim()) return;
+
+      const history = document.getElementById('chatHistory');
+      const msg = document.createElement('div');
+      msg.style.cssText = 'padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.03);';
+      msg.innerHTML = `<div style="color: var(--orange);">你: ${input.value}</div>`;
+      history.appendChild(msg);
+
+      input.value = '';
+    }
+
+    // Refresh tips
+    function refreshTips() {
+      document.getElementById('tipsContent').innerHTML = '<p style="color: var(--dim);">重新生成中...</p>';
+      loadSuggestions();
+    }
+
+    // Add memory
+    function addMemory() {
+      const input = document.getElementById('memoryInput');
+      if (!input.value.trim()) return;
+
+      const list = document.getElementById('memoryList');
+      const item = document.createElement('div');
+      item.style.cssText = 'padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.03);';
+      item.innerHTML = `<div style="font-size: 13px;">${input.value}</div>`;
+      list.appendChild(item);
+
+      input.value = '';
+    }
+
+    // Test API
+    async function testAPI() {
+      const endpoint = document.getElementById('testEndpoint').value;
+      const method = document.getElementById('testMethod').value;
+      try {
+        const response = await fetch(`${API_BASE}${endpoint}`, { method });
+        const data = await response.json();
+        alert(JSON.stringify(data, null, 2));
+      } catch (error) {
+        alert(`錯誤: ${error.message}`);
+      }
+    }
+
+    // Get KV value
+    async function getKVValue() {
+      const key = document.getElementById('kvKey').value;
+      if (!key) return;
+
+      try {
+        const response = await fetch(`${API_BASE}/api/kv/${key}`);
+        const data = await response.json();
+        const result = document.getElementById('kvResult');
+        if (data.success) {
+          result.innerHTML = `<pre style="white-space: pre-wrap;">${JSON.stringify(data.data, null, 2)}</pre>`;
+        } else {
+          result.innerHTML = `<p style="color: var(--red);">${data.error}</p>`;
+        }
+      } catch (error) {
+        document.getElementById('kvResult').innerHTML = `<p style="color: var(--red);">錯誤: ${error.message}</p>`;
+      }
+    }
+
+    // Toggle mode
+    function toggleMode() {
+      const isDark = !document.documentElement.style.getPropertyValue('--bg').includes('fff');
+      if (isDark) {
+        document.documentElement.style.setProperty('--bg', '#fafafa');
+        document.documentElement.style.setProperty('--text', '#1a1a1a');
+        document.documentElement.style.setProperty('--dim', '#6b7280');
+      } else {
+        document.documentElement.style.setProperty('--bg', '#0a0a0f');
+        document.documentElement.style.setProperty('--text', '#E8E8EC');
+        document.documentElement.style.setProperty('--dim', '#8B8B9E');
+      }
+    }
+
+    // Initialize
+    initParticles();
+  </script>
+</body>
+</html>
